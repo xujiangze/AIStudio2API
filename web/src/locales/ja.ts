@@ -26,6 +26,16 @@ export const messages: Record<TranslationKey, string> = {
   'settings.googleSearch': 'すべてのモデルで検索を有効化',
   'settings.googleSearchHelp':
     '通常のモデル名や関数ツールを含む生成リクエストで Google 検索を有効にします。',
+  'settings.responseCache': 'レスポンスキャッシュ',
+  'settings.responseCacheHelp':
+    '時間枠内にモデルとリクエスト内容が同じ小さなテキストリクエストには以前のレスポンスをそのまま返し、上流にアクセスしません。添付ファイル、ファイル参照、検索などのリアルタイムツールやバックグラウンドタスクを含むリクエスト、選択肢を複数要求するリクエストはキャッシュしません。アカウントの限定がないリクエストはキャッシュを共有し、アカウントを指定した、または使用するキーやモデルにアカウントが紐づけられたリクエストは、同じアカウント範囲で生成されたレスポンスのみ返します。',
+  'settings.responseCacheTTL': 'キャッシュ時間枠',
+  'settings.responseCacheTTLHelp':
+    'レスポンス生成後、この時間内の同じリクエストにはキャッシュを返します。',
+  'settings.responseCacheMaxInputTokens': 'キャッシュ入力トークン上限',
+  'settings.responseCacheMaxInputTokensHelp':
+    'ローカルで推定した入力トークン数（システム指示とツール定義を含む）がこの値以下のリクエストのみキャッシュします。',
+  'settings.unitTokens': 'トークン',
   'settings.continuationRewrite': '続き生成リクエストを書き換え',
   'settings.continuationRewriteHelp':
     'assistant メッセージで終わるリクエストを、ネイティブの続き生成に対応しないモデルでは続き生成リクエストに書き換えます。オフのときはそのまま送信し、上流が拒否した場合はそのエラーを返します',
@@ -1941,6 +1951,7 @@ export const messages: Record<TranslationKey, string> = {
   'state.completed': '完了',
   'state.cancelled': 'キャンセル済み',
   'state.failed': '失敗',
+  'state.cached': 'レスポンスキャッシュヒット',
   'nav.usage': '使用量',
   'common.undo': '元に戻す',
   'accounts.deletedNamed': 'アカウント {name} を削除しました',
@@ -2134,7 +2145,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.otherErrors': 'その他のエラー',
   'usage.successRate': '成功率',
   'usage.successRateHelp':
-    '成功 ÷（リクエスト − クライアントによるキャンセル）。ツール呼び出し、出力上限への到達、上流での停止は成功として数えます',
+    '成功 ÷（リクエスト − クライアントによるキャンセル）。ツール呼び出し、出力上限への到達、上流での停止、レスポンスキャッシュヒットは成功として数えます',
   'usage.tokens': 'トークン',
   'usage.throughput': '現在のスループット',
   'usage.throughputHelp': '直近 {minutes} 分間に 1 分あたり平均で完了したリクエスト数とトークン数',
@@ -2149,10 +2160,11 @@ export const messages: Record<TranslationKey, string> = {
   'usage.reply': '応答',
   'usage.output': '出力',
   'usage.duration': '所要時間',
-  'usage.durationHelp': '成功したリクエストがサービスに届いてから応答が終わるまでの時間',
+  'usage.durationHelp':
+    '上流が応答した成功したリクエストがサービスに届いてから応答が終わるまでの時間（レスポンスキャッシュヒットを除く）',
   'usage.firstEvent': '最初のイベント',
   'usage.firstEventHelp':
-    '成功したリクエストがサービスに届いてから最初の上流の意味のあるイベントを受け取るまでの時間',
+    '上流が応答した成功したリクエストがサービスに届いてから最初の上流の意味のあるイベントを受け取るまでの時間（レスポンスキャッシュヒットを除く）',
   'usage.average': '平均',
   'usage.queue': '待ち時間',
   'usage.queueHelp':
@@ -2198,6 +2210,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.state.blocked': '上流で停止',
   'usage.state.failed': '失敗',
   'usage.state.cancelled': 'キャンセル済み',
+  'usage.state.cached': 'レスポンスキャッシュヒット',
   'usage.detailTitle': 'リクエストの詳細',
   'usage.detailSummary': '概要',
   'usage.detailError': 'エラー',

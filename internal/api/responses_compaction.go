@@ -380,6 +380,8 @@ func (s *server) compactionSummary(ctx context.Context, request responsesRequest
 	generate.Contents = append(generate.Contents, aistudio.Content{Role: aistudio.RoleUser, Parts: []aistudio.Part{{Text: fmt.Sprintf(compactionInstructions, prompt)}}})
 	generate.Tools.ToolConfig.Mode = "none"
 	generate.Unary = true
+	// 摘要是服务内部的生成调用，命中响应缓存会把外层请求记为命中
+	generate.SkipResponseCache = true
 	events, err := s.service.Generate(ctx, generate)
 	if err != nil {
 		return "", nil, err

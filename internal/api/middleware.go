@@ -55,6 +55,7 @@ type accessLogMetadata struct {
 	proof           ProofTiming
 	attempts        []RequestAttempt
 	authorized      bool
+	cached          bool
 }
 
 type accessLogResponseWriter struct {
@@ -136,7 +137,7 @@ func (metadata *accessLogMetadata) finished(status int, disconnected bool) Acces
 		Temperature: metadata.temperature, TopP: metadata.topP, Thinking: metadata.thinking, MaxOutputTokens: metadata.maxOutputTokens,
 		RequestID: metadata.requestID, Model: metadata.model, Account: metadata.account, Channel: metadata.channel,
 		FinishReason: metadata.finishReason, Error: metadata.err, Canceled: metadata.canceled, Generation: metadata.generation,
-		Attempts: slices.Clone(metadata.attempts), Authorized: metadata.authorized,
+		Attempts: slices.Clone(metadata.attempts), Authorized: metadata.authorized, Cached: metadata.cached,
 	}
 }
 
@@ -172,6 +173,15 @@ func markAccessLogAuthorized(ctx context.Context) {
 	if metadata, ok := ctx.Value(accessLogContextKey{}).(*accessLogMetadata); ok {
 		metadata.mu.Lock()
 		metadata.authorized = true
+		metadata.mu.Unlock()
+	}
+}
+
+// MarkAccessLogCached 标记请求的响应来自响应缓存，没有访问上游
+func MarkAccessLogCached(ctx context.Context) {
+	if metadata, ok := ctx.Value(accessLogContextKey{}).(*accessLogMetadata); ok {
+		metadata.mu.Lock()
+		metadata.cached = true
 		metadata.mu.Unlock()
 	}
 }

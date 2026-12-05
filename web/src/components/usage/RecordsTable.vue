@@ -172,6 +172,7 @@ function toggleColumn(column: Column, checked: boolean): void {
 function stateClass(record: UsageRecord): string {
   if (record.state === 'failed') return 'bg-red-500/15 text-red-300'
   if (record.state === 'cancelled') return 'bg-gray-500/15 text-gray-300'
+  if (record.state === 'cached') return 'bg-blue-500/15 text-blue-300'
   if (record.state === 'completed' || record.state === 'tool_calls')
     return 'bg-green-500/15 text-green-300'
   return 'bg-yellow-500/15 text-yellow-300'

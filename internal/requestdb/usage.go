@@ -103,10 +103,11 @@ func (value *entry) dimension(name string) string {
 	return ""
 }
 
-// aggregate 累计一组条目；耗时与首个事件只统计成功请求，工具调用、输出上限与上游终止都计为成功
+// aggregate 累计一组条目；耗时与首个事件只统计访问上游的成功请求，工具调用、输出上限与上游终止都计为成功，命中响应缓存计为成功但不参与耗时与首个事件
 type aggregate struct {
 	requests        int64
 	succeeded       int64
+	cached          int64
 	failed          int64
 	canceled        int64
 	rateLimited     int64
@@ -132,6 +133,9 @@ func (total *aggregate) add(value *entry) {
 		total.failed += value.requests
 	case "cancelled":
 		total.canceled += value.requests
+	case "cached":
+		total.succeeded += value.requests
+		total.cached += value.requests
 	default:
 		total.succeeded += value.requests
 		total.durationMS += value.durationMS
@@ -159,8 +163,9 @@ func (total *aggregate) stats() api.UsageStats {
 		RateLimited: total.rateLimited, InputTokens: total.inputTokens, CachedTokens: total.cachedTokens, ReasoningTokens: total.reasoningTokens,
 		ReplyTokens: total.replyTokens, TotalTokens: total.totalTokens,
 	}
-	if total.succeeded > 0 {
-		stats.Duration = latency(total.durationMS, total.succeeded, &total.duration)
+	// 命中响应缓存的请求没有访问上游，计为成功但不参与耗时
+	if served := total.succeeded - total.cached; served > 0 {
+		stats.Duration = latency(total.durationMS, served, &total.duration)
 	}
 	if total.firstEvents > 0 {
 		stats.FirstEvent = latency(total.firstEventMS, total.firstEvents, &total.firstEvent)

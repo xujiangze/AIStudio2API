@@ -66,6 +66,37 @@ func TestLedgerUsageAndBodies(t *testing.T) {
 	}
 }
 
+// TestLedgerCachedLatency 验证命中响应缓存的请求计为成功，不参与平均耗时与首个事件统计
+func TestLedgerCachedLatency(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "requests.db")
+	logs := func(level, message string, attrs ...any) { t.Errorf("%s %s %v", level, message, attrs) }
+	store, err := Open(path, logs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	store.Record(Row{ID: "a", Time: now.Add(-time.Hour), Model: "flash", State: "completed", Status: 200, Duration: 2 * time.Second, FirstEvent: time.Second})
+	store.Record(Row{ID: "b", Time: now.Add(-2 * time.Hour), Model: "flash", State: "completed", Status: 200, Duration: 6 * time.Second, FirstEvent: 3 * time.Second})
+	for index := range 8 {
+		store.Record(Row{ID: fmt.Sprintf("cached-%d", index), Time: now.Add(-time.Duration(index+3) * time.Minute), Model: "flash", State: "cached", Status: 200, Duration: time.Millisecond})
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	store, err = Open(path, logs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	report, err := store.Usage(context.Background(), api.UsageQuery{From: now.Add(-24 * time.Hour), To: now, Bucket: time.Hour, Location: time.UTC})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if totals := report.Totals; totals.Requests != 10 || totals.Succeeded != 10 || totals.Duration.AvgMS != 4000 || totals.FirstEvent.AvgMS != 2000 {
+		t.Fatalf("totals=%+v duration=%+v first_event=%+v", totals, totals.Duration, totals.FirstEvent)
+	}
+}
+
 // TestLedgerTimeZoneChange 验证服务器时区改变后重新打开账本时按新时区重建本地日汇总，小时汇总与原始记录不变
 func TestLedgerTimeZoneChange(t *testing.T) {
 	local := time.Local

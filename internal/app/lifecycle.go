@@ -25,6 +25,7 @@ type managedService interface {
 	SetAPIKeyAccounts(map[string][]string)
 	SetRequestPolicy(mapping []config.ModelAlias, maxAccountSwitches int)
 	SetFirstEventPolicy(config.Config)
+	SetResponseCachePolicy(config.Config)
 }
 
 // generationAdmin 表示进程级管理器转交给当前生成服务的管理操作
@@ -260,6 +261,7 @@ func (manager *runtimeManager) startService(ctx context.Context) (api.AdminStatu
 	mapping, _ := config.ParseModelMapping(saved.ModelMapping)
 	next.service.SetRequestPolicy(mapping, saved.MaxAccountSwitches)
 	next.service.SetFirstEventPolicy(saved)
+	next.service.SetResponseCachePolicy(saved)
 	manager.settings.Store(requestSettingsOf(saved))
 	manager.mu.Lock()
 	current = manager.current
@@ -760,6 +762,10 @@ func (manager *runtimeManager) UpdateRuntimeConfig(ctx context.Context, value ap
 		FirstEventTimeoutSeconds:      updated.FirstEventTimeoutSeconds,
 		FirstEventRaceCooldownSeconds: updated.FirstEventRaceCooldownSeconds,
 		ModelBusyCooldownSeconds:      updated.ModelBusyCooldownSeconds,
+	})
+	current.service.SetResponseCachePolicy(config.Config{
+		ResponseCache: updated.ResponseCache, ResponseCacheTTLSeconds: updated.ResponseCacheTTLSeconds,
+		ResponseCacheMaxInputTokens: updated.ResponseCacheMaxInputTokens,
 	})
 	manager.settings.Store(&requestSettings{
 		modes:              api.ResponseModes{NonstreamKeepalive: updated.NonstreamKeepalive, FakeStream: updated.FakeStream},

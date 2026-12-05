@@ -1869,8 +1869,8 @@ GET/DELETE /v1beta/files/{file}
 
 - `buckets` 从包含 `from` 的对齐分桶开始，空分桶补零
 - `previous` 是紧邻 `from` 之前的等长周期；`recent` 统计最近 5 分钟
-- `succeeded` 包含 `completed`、`tool_calls`、`limited` 与 `blocked`；`rate_limited` 是 HTTP 429 的失败数
-- `duration` 与 `first_event` 只统计成功请求，分位数相对误差约 0.5%
+- `succeeded` 包含 `completed`、`tool_calls`、`limited`、`blocked` 与 `cached`；`rate_limited` 是 HTTP 429 的失败数
+- `duration` 与 `first_event` 只统计成功请求，不含命中响应缓存的 `cached`，分位数相对误差约 0.5%
 - `groups` 按 `model`、`account`、`channel`、`protocol`、`state` 与 HTTP 状态码 `status` 列出全部取值；`series` 取请求数前 8 的取值，其余合并为 `other: true` 的一组
 - `options` 列出范围内出现过的维度取值，不受筛选影响
 - `latest_at` 是账本中最新一条记录的完成时间
@@ -2025,7 +2025,7 @@ POST /api/control/stop
   -> STOPPED
 ```
 
-请求状态使用 `queued`、`running`、`completed`、`cancelled`、`failed`。视频状态使用 `queued`、`completed`、`failed`，对应 progress `0` 或 `100`。
+请求状态使用 `queued`、`running`、`completed`、`cached`、`cancelled`、`failed`，其中 `cached` 表示响应来自响应缓存。视频状态使用 `queued`、`completed`、`failed`，对应 progress `0` 或 `100`。
 
 模型目录驻留在当前 generation（`runtimeGeneration` 表示的一次生成服务实例）的内存中：
 

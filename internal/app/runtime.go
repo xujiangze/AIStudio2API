@@ -112,6 +112,7 @@ func newRuntime(
 	service := newTrackedService(lifecycle, pooled, pool, requests, workers, cfg.RequestTimeout)
 	service.buildNativeNonstream = cfg.BuildNativeNonstream
 	service.SetFirstEventPolicy(cfg)
+	service.SetResponseCachePolicy(cfg)
 	service.discoverHiddenModels = cfg.DiscoverHiddenModels
 	mapping, _ := config.ParseModelMapping(cfg.ModelMapping)
 	service.SetRequestPolicy(mapping, cfg.MaxAccountSwitches)
@@ -185,6 +186,8 @@ type trackedService struct {
 	modelMapping atomic.Pointer[[]config.ModelAlias]
 	// disconnects 记录各模型与通道最近的请求终态，判断成片断连
 	disconnects disconnectTracker
+	// responseCache 按账户范围、模型与请求内容保存小文本请求的完整响应，命中时直接回放
+	responseCache responseCache
 	// discoverHiddenModels 表示同步账户目录时探测官网隐藏模型
 	discoverHiddenModels bool
 	// camoufoxWait 在 Camoufox 后端的启动开始等待 Camoufox 下载时关闭，SpiderMonkey 后端为 nil
@@ -2051,6 +2054,12 @@ func (service *trackedService) Generate(ctx context.Context, request aistudio.Ge
 		return nil, err
 	}
 	service.requests.start(request, cancel)
+	cacheKey, cacheable := service.cacheKey(ctx, request)
+	if cacheable {
+		if entry := service.responseCache.lookup(cacheKey, time.Now()); entry != nil {
+			return service.replayCached(requestCtx, cancel, generationStartedAt, request, entry), nil
+		}
+	}
 	resourceID, err := service.pool.ResourceIDForContents(requestCtx, request.Contents)
 	if err != nil {
 		api.SetAccessLogError(requestCtx, err)
@@ -2059,7 +2068,7 @@ func (service *trackedService) Generate(ctx context.Context, request aistudio.Ge
 		return nil, err
 	}
 	events := make(chan aistudio.Event, 8)
-	go service.generateWithRetry(ctx, requestCtx, cancel, generationStartedAt, request, resourceID, events)
+	go service.generateWithRetry(ctx, requestCtx, cancel, generationStartedAt, request, resourceID, cacheKey, cacheable, events)
 	return events, nil
 }
 
@@ -2142,6 +2151,8 @@ func (service *trackedService) generateWithRetry(
 	generationStartedAt time.Time,
 	request aistudio.GenerateRequest,
 	resourceID string,
+	cacheKey responseCacheKey,
+	cacheable bool,
 	destination chan<- aistudio.Event,
 ) {
 	requestedAccountID := strings.TrimSpace(request.AccountID)
@@ -2434,7 +2445,7 @@ func (service *trackedService) generateWithRetry(
 	}
 	service.forwardEvents(
 		clientCtx, requestCtx, func() { winner.cancel(); cancel() }, request.ID,
-		winner.first, winner.source, destination, &winner.serving, winner.copies, winner.activity, modelID,
+		winner.first, winner.source, destination, &winner.serving, winner.copies, winner.activity, modelID, cacheKey, cacheable,
 	)
 }
 
@@ -3180,7 +3191,14 @@ func (service *trackedService) forwardEvents(
 	temporaryCopies *aistudio.TemporaryFileCopies,
 	activity *upstreamActivity,
 	requestedModelID string,
+	cacheKey responseCacheKey,
+	cacheable bool,
 ) {
+	// recording 在请求参与响应缓存时记下发给客户端的完整事件流，正常完成后写入缓存
+	var recording *cachedResponse
+	if cacheable {
+		recording = &cachedResponse{entry: responseCacheEntry{key: cacheKey}}
+	}
 	state := "completed"
 	var requestErr error
 	terminal := false
@@ -3238,6 +3256,9 @@ func (service *trackedService) forwardEvents(
 				case <-clientCtx.Done():
 				}
 			}
+		}
+		if recording != nil && recording.complete && state == "completed" {
+			service.responseCache.store(recording.stored(time.Now()))
 		}
 		api.SetAccessLogError(requestCtx, requestErr)
 		service.requests.finish(requestID, state)
@@ -3309,6 +3330,9 @@ func (service *trackedService) forwardEvents(
 			toolCalls++
 		}
 		api.SetAccessLogTarget(requestCtx, event.ProviderModel, accountLabel())
+		if recording != nil && !terminal {
+			recording.record(event, serving.Load())
+		}
 		if terminal {
 			continue
 		}

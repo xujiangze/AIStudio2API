@@ -26,6 +26,16 @@ export const messages: Record<TranslationKey, string> = {
   'settings.googleSearch': 'Google Search for all models',
   'settings.googleSearchHelp':
     'Enable Google Search for generation requests, including ordinary model IDs and requests with function tools.',
+  'settings.responseCache': 'Response cache',
+  'settings.responseCacheHelp':
+    'Replays the earlier response for identical small plain-text requests (same model and content) within the window without calling upstream; requests with attachments, file references, live tools such as search, or background tasks, and multi-choice requests are not cached. Requests with no account restriction share the cache; a request that names an account, or whose key or model is bound to specific accounts, only hits responses produced within the same account scope.',
+  'settings.responseCacheTTL': 'Cache window',
+  'settings.responseCacheTTLHelp':
+    'Identical requests are answered from the cache for this long after the response was generated.',
+  'settings.responseCacheMaxInputTokens': 'Cached input token limit',
+  'settings.responseCacheMaxInputTokensHelp':
+    'Only requests whose locally estimated input tokens (including system instructions and tool declarations) do not exceed this value are cached.',
+  'settings.unitTokens': 'tokens',
   'settings.continuationRewrite': 'Rewrite continuation requests',
   'settings.continuationRewriteHelp':
     'Requests ending with an assistant message are rewritten as continuation requests on models without native continuation; when off they are sent unchanged and an upstream rejection is returned as is',
@@ -1953,6 +1963,7 @@ export const messages: Record<TranslationKey, string> = {
   'state.completed': 'Completed',
   'state.cancelled': 'Cancelled',
   'state.failed': 'Failed',
+  'state.cached': 'Response cache hit',
   'nav.usage': 'Usage',
   'common.undo': 'Undo',
   'accounts.deletedNamed': 'Deleted account {name}',
@@ -2145,7 +2156,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.otherErrors': 'Other errors',
   'usage.successRate': 'Success rate',
   'usage.successRateHelp':
-    'Succeeded ÷ (requests − client cancellations). Tool calls, output limits and upstream stops count as succeeded',
+    'Succeeded ÷ (requests − client cancellations). Tool calls, output limits, upstream stops and response cache hits count as succeeded',
   'usage.tokens': 'Tokens',
   'usage.throughput': 'Current throughput',
   'usage.throughputHelp':
@@ -2161,10 +2172,11 @@ export const messages: Record<TranslationKey, string> = {
   'usage.reply': 'Reply',
   'usage.output': 'Output',
   'usage.duration': 'Latency',
-  'usage.durationHelp': 'Time from arrival to the end of the response for succeeded requests',
+  'usage.durationHelp':
+    'Time from arrival to the end of the response for succeeded requests served upstream, excluding response cache hits',
   'usage.firstEvent': 'First event',
   'usage.firstEventHelp':
-    'Time from arrival to the first upstream semantic event for succeeded requests',
+    'Time from arrival to the first upstream semantic event for succeeded requests served upstream, excluding response cache hits',
   'usage.average': 'Avg',
   'usage.queue': 'Queue',
   'usage.queueHelp':
@@ -2209,6 +2221,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.state.blocked': 'Stopped upstream',
   'usage.state.failed': 'Failed',
   'usage.state.cancelled': 'Canceled',
+  'usage.state.cached': 'Response cache hit',
   'usage.detailTitle': 'Request details',
   'usage.detailSummary': 'Summary',
   'usage.detailError': 'Error',

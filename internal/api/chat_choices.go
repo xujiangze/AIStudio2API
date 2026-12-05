@@ -27,6 +27,10 @@ func (s *server) startChatChoices(ctx context.Context, request aistudio.Generate
 	choices := &chatChoices{events: make([]<-chan aistudio.Event, count)}
 	choices.ctx, choices.cancel = context.WithCancel(ctx)
 	started := make(chan error, count)
+	if count > 1 {
+		// 各选项只差请求 ID，经响应缓存时各选项内容相同，多选项生成一律访问上游
+		request.SkipResponseCache = true
+	}
 	for index := range count {
 		choice := request
 		if index > 0 {

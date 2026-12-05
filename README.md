@@ -703,6 +703,9 @@ cp .env.example .env
 | `FIRST_EVENT_TIMEOUT_SECONDS` | `60` | 首字总等待上限，非负整数秒；`0` 关闭，不依赖竞速开关或模型列表 |
 | `FIRST_EVENT_RACE_COOLDOWN_SECONDS` | `30` | 原请求被不同账户备用抢先出首字并取代后的短冷却，非负整数秒，`0` 关闭 |
 | `MODEL_BUSY_COOLDOWN_SECONDS` | `10` | 模型繁忙型 HTTP 503 / 协议错误码 14 的短冷却，非负整数秒，`0` 关闭，不依赖竞速 |
+| `RESPONSE_CACHE` | `true` | 响应缓存：时间窗内模型与请求内容都相同的纯文本小请求直接回放之前的响应，不占用账户、不访问上游；带附件、文件引用、搜索等实时工具、媒体生成、agent 任务或后台任务的请求、多选项请求与服务内部的生成调用不缓存；没有限定账户的请求共用缓存，指定了账户或所用 API key、模型限定了账户的请求只命中同一账户范围内产生的响应，保存后立即生效 |
+| `RESPONSE_CACHE_TTL_SECONDS` | `600` | 响应缓存的时间窗，正整数秒；响应自生成起在该时间内的相同请求直接回放，保存后立即生效 |
+| `RESPONSE_CACHE_MAX_INPUT_TOKENS` | `500` | 参与响应缓存的请求输入 Token 上限（本地估算，含系统指令与工具声明），正整数，保存后立即生效 |
 | `WAA_BACKEND` | `spidermonkey` | WAA 运行的位置，`spidermonkey` 或 `camoufox` |
 | `MEDIA_OUTPUT` | `inline` | Chat Completions 与 Messages 正文中生成图片与音频的引用方式，`inline` 或 `url` |
 | `MEDIA_BASE_URL` | 空 | 媒体 URL 使用的服务地址，例如 `https://ai.example.com`；留空时使用每个请求访问的地址，经反向代理时跟随 `X-Forwarded-Proto` |

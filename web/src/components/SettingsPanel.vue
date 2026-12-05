@@ -113,6 +113,9 @@ const sections: {
       'search_model_aliases',
       'discover_hidden_models',
       'google_search',
+      'response_cache',
+      'response_cache_ttl_seconds',
+      'response_cache_max_input_tokens',
       'continuation_rewrite',
       'continuation_prompt',
       'strip_thought_signatures',
@@ -380,6 +383,26 @@ const firstEventSecondsItems: {
     field: 'model_busy_cooldown_seconds',
     label: 'settings.modelBusyCooldown',
     help: 'settings.modelBusyCooldownHelp',
+  },
+]
+
+const responseCacheNumberItems: {
+  field: 'response_cache_ttl_seconds' | 'response_cache_max_input_tokens'
+  label: TranslationKey
+  help: TranslationKey
+  unit: TranslationKey
+}[] = [
+  {
+    field: 'response_cache_ttl_seconds',
+    label: 'settings.responseCacheTTL',
+    help: 'settings.responseCacheTTLHelp',
+    unit: 'settings.unitSeconds',
+  },
+  {
+    field: 'response_cache_max_input_tokens',
+    label: 'settings.responseCacheMaxInputTokens',
+    help: 'settings.responseCacheMaxInputTokensHelp',
+    unit: 'settings.unitTokens',
   },
 ]
 
@@ -1151,6 +1174,39 @@ async function saveConfig(): Promise<void> {
               :env="environmentKey('google_search')"
             >
               <UiSwitch id="setting-google-search" v-model="form.google_search" />
+            </SettingRow>
+            <SettingRow
+              :label="t('settings.responseCache')"
+              control-id="setting-response-cache"
+              :description="t('settings.responseCacheHelp')"
+              effect="immediate"
+              :changed="changedFields.has('response_cache')"
+              :env="environmentKey('response_cache')"
+            >
+              <UiSwitch id="setting-response-cache" v-model="form.response_cache" />
+            </SettingRow>
+            <SettingRow
+              v-for="item in responseCacheNumberItems"
+              :key="item.field"
+              :label="t(item.label)"
+              :control-id="`setting-${item.field}`"
+              :description="t(item.help)"
+              effect="immediate"
+              :changed="changedFields.has(item.field)"
+              :env="environmentKey(item.field)"
+            >
+              <div class="flex items-center gap-2">
+                <input
+                  :id="`setting-${item.field}`"
+                  v-model.number="form[item.field]"
+                  :class="[inputClass, 'disabled:cursor-not-allowed disabled:opacity-50']"
+                  :disabled="!form.response_cache"
+                  type="number"
+                  min="1"
+                  step="1"
+                />
+                <span class="shrink-0 text-sm text-gray-400">{{ t(item.unit) }}</span>
+              </div>
             </SettingRow>
             <SettingRow
               :label="t('settings.continuationRewrite')"

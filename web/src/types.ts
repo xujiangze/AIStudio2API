@@ -255,7 +255,15 @@ interface AdminLogStage {
 // RequestLog 对应请求日志的结构化载荷
 interface RequestLog {
   id: string
-  state: 'running' | 'completed' | 'tool_calls' | 'limited' | 'blocked' | 'failed' | 'cancelled'
+  state:
+    | 'running'
+    | 'completed'
+    | 'tool_calls'
+    | 'limited'
+    | 'blocked'
+    | 'failed'
+    | 'cancelled'
+    | 'cached'
   started_at?: string
   model?: string
   method?: string
@@ -386,7 +394,7 @@ export interface Cooldown {
   reason?: string
 }
 
-export type RequestState = 'queued' | 'running' | 'completed' | 'cancelled' | 'failed'
+export type RequestState = 'queued' | 'running' | 'completed' | 'cancelled' | 'failed' | 'cached'
 
 export interface RequestSummary {
   id: string
@@ -445,6 +453,9 @@ export interface ServiceConfig {
   first_event_timeout_seconds: number
   first_event_race_cooldown_seconds: number
   model_busy_cooldown_seconds: number
+  response_cache: boolean
+  response_cache_ttl_seconds: number
+  response_cache_max_input_tokens: number
   auth_states: string
   listen_addr: string
   preview_listen_addr: string

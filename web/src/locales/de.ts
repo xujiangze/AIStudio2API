@@ -26,6 +26,16 @@ export const messages: Record<TranslationKey, string> = {
   'settings.googleSearch': 'Google-Suche für alle Modelle',
   'settings.googleSearchHelp':
     'Aktiviert die Google-Suche für Generierungsanfragen, einschließlich gewöhnlicher Modellnamen und Funktionswerkzeuge.',
+  'settings.responseCache': 'Antwort-Cache',
+  'settings.responseCacheHelp':
+    'Gleiche kleine Textanfragen (gleiches Modell und gleicher Inhalt) werden im Zeitfenster mit der früheren Antwort beantwortet, ohne den Upstream aufzurufen; Anfragen mit Anhängen, Dateiverweisen, Echtzeit-Werkzeugen wie Suche oder Hintergrundaufgaben sowie Anfragen mit mehreren Auswahlmöglichkeiten werden nicht zwischengespeichert. Anfragen ohne Kontoeinschränkung teilen sich den Cache; eine Anfrage, die ein Konto nennt oder deren Schlüssel oder Modell an bestimmte Konten gebunden ist, trifft nur Antworten aus demselben Kontobereich.',
+  'settings.responseCacheTTL': 'Cache-Zeitfenster',
+  'settings.responseCacheTTLHelp':
+    'Gleiche Anfragen werden nach dem Erzeugen der Antwort für diese Dauer aus dem Cache beantwortet.',
+  'settings.responseCacheMaxInputTokens': 'Cache-Limit für Eingabe-Tokens',
+  'settings.responseCacheMaxInputTokensHelp':
+    'Nur Anfragen, deren lokal geschätzte Eingabe-Tokens (einschließlich Systemanweisungen und Werkzeugdeklarationen) diesen Wert nicht überschreiten, werden zwischengespeichert.',
+  'settings.unitTokens': 'Tokens',
   'settings.continuationRewrite': 'Fortsetzungsanfragen umschreiben',
   'settings.continuationRewriteHelp':
     'Anfragen, die mit einer Assistant-Nachricht enden, werden bei Modellen ohne native Fortsetzung als Fortsetzungsanfrage umgeschrieben; ausgeschaltet werden sie unverändert gesendet und eine Ablehnung durch den Upstream wird zurückgegeben',
@@ -1983,6 +1993,7 @@ export const messages: Record<TranslationKey, string> = {
   'state.completed': 'Abgeschlossen',
   'state.cancelled': 'Abgebrochen',
   'state.failed': 'Fehlgeschlagen',
+  'state.cached': 'Aus dem Antwort-Cache',
   'nav.usage': 'Nutzung',
   'common.undo': 'Rückgängig',
   'accounts.deletedNamed': 'Konto {name} gelöscht',
@@ -2179,7 +2190,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.otherErrors': 'Andere Fehler',
   'usage.successRate': 'Erfolgsquote',
   'usage.successRateHelp':
-    'Erfolgreich ÷ (Anfragen − Abbrüche durch den Client). Toolaufrufe, erreichte Ausgabelimits und Abbrüche im Upstream zählen als erfolgreich',
+    'Erfolgreich ÷ (Anfragen − Abbrüche durch den Client). Toolaufrufe, erreichte Ausgabelimits, Abbrüche im Upstream und Antworten aus dem Antwort-Cache zählen als erfolgreich',
   'usage.tokens': 'Tokens',
   'usage.throughput': 'Aktueller Durchsatz',
   'usage.throughputHelp':
@@ -2196,10 +2207,11 @@ export const messages: Record<TranslationKey, string> = {
   'usage.reply': 'Antwort',
   'usage.output': 'Ausgabe',
   'usage.duration': 'Latenz',
-  'usage.durationHelp': 'Zeit vom Eingang einer erfolgreichen Anfrage bis zum Ende der Antwort',
+  'usage.durationHelp':
+    'Zeit vom Eingang einer erfolgreichen, vom Upstream beantworteten Anfrage bis zum Ende der Antwort, ohne Antworten aus dem Antwort-Cache',
   'usage.firstEvent': 'Erstes Ereignis',
   'usage.firstEventHelp':
-    'Zeit vom Eingang einer erfolgreichen Anfrage bis zum ersten inhaltlichen Ereignis aus dem Upstream',
+    'Zeit vom Eingang einer erfolgreichen, vom Upstream beantworteten Anfrage bis zum ersten inhaltlichen Ereignis aus dem Upstream, ohne Antworten aus dem Antwort-Cache',
   'usage.average': 'Ø',
   'usage.queue': 'Warteschlange',
   'usage.queueHelp':
@@ -2245,6 +2257,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.state.blocked': 'Im Upstream abgebrochen',
   'usage.state.failed': 'Fehlgeschlagen',
   'usage.state.cancelled': 'Abgebrochen',
+  'usage.state.cached': 'Aus dem Antwort-Cache',
   'usage.detailTitle': 'Anfragedetails',
   'usage.detailSummary': 'Übersicht',
   'usage.detailError': 'Fehler',

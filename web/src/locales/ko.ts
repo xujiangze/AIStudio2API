@@ -26,6 +26,15 @@ export const messages: Record<TranslationKey, string> = {
   'settings.googleSearch': '모든 모델에서 검색 사용',
   'settings.googleSearchHelp':
     '일반 모델 이름 및 함수 도구가 포함된 생성 요청에서 Google 검색을 활성화합니다.',
+  'settings.responseCache': '응답 캐시',
+  'settings.responseCacheHelp':
+    '시간 범위 내에서 모델과 요청 내용이 같은 작은 텍스트 요청에는 이전 응답을 그대로 재생하고 업스트림을 호출하지 않습니다. 첨부 파일, 파일 참조, 검색 등 실시간 도구나 백그라운드 작업이 포함된 요청과 선택지를 여러 개 요청한 요청은 캐시하지 않습니다. 계정 제한이 없는 요청은 캐시를 공유하고, 계정을 지정했거나 사용한 키나 모델에 계정이 연결된 요청은 같은 계정 범위에서 생성된 응답만 재생합니다.',
+  'settings.responseCacheTTL': '캐시 시간 범위',
+  'settings.responseCacheTTLHelp': '응답이 생성된 후 이 시간 동안 같은 요청에 캐시를 재생합니다.',
+  'settings.responseCacheMaxInputTokens': '캐시 입력 토큰 한도',
+  'settings.responseCacheMaxInputTokensHelp':
+    '로컬로 추정한 입력 토큰 수(시스템 지시와 도구 선언 포함)가 이 값 이하인 요청만 캐시합니다.',
+  'settings.unitTokens': '토큰',
   'settings.continuationRewrite': '이어쓰기 요청 재작성',
   'settings.continuationRewriteHelp':
     'assistant 메시지로 끝나는 요청을 기본 이어쓰기를 지원하지 않는 모델에서는 이어쓰기 요청으로 바꿉니다. 끄면 그대로 보내고 업스트림이 거부하면 그 오류를 반환합니다',
@@ -1925,6 +1934,7 @@ export const messages: Record<TranslationKey, string> = {
   'state.completed': '완료',
   'state.cancelled': '취소됨',
   'state.failed': '실패',
+  'state.cached': '응답 캐시 적중',
   'nav.usage': '사용량',
   'common.undo': '실행취소',
   'accounts.deletedNamed': '{name} 계정을 삭제했습니다',
@@ -2115,7 +2125,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.otherErrors': '기타 오류',
   'usage.successRate': '성공률',
   'usage.successRateHelp':
-    '성공 ÷ (요청 − 클라이언트 취소). 도구 호출, 출력 한도 도달, 업스트림 중단은 성공으로 계산합니다',
+    '성공 ÷ (요청 − 클라이언트 취소). 도구 호출, 출력 한도 도달, 업스트림 중단, 응답 캐시 적중은 성공으로 계산합니다',
   'usage.tokens': '토큰',
   'usage.throughput': '현재 처리량',
   'usage.throughputHelp': '최근 {minutes}분 동안 분당 평균으로 완료된 요청 수와 토큰 수',
@@ -2130,10 +2140,11 @@ export const messages: Record<TranslationKey, string> = {
   'usage.reply': '응답',
   'usage.output': '출력',
   'usage.duration': '소요 시간',
-  'usage.durationHelp': '성공한 요청이 서비스에 도착한 뒤 응답이 끝날 때까지 걸린 시간',
+  'usage.durationHelp':
+    '업스트림이 응답한 성공한 요청이 서비스에 도착한 뒤 응답이 끝날 때까지 걸린 시간 (응답 캐시 적중 제외)',
   'usage.firstEvent': '첫 이벤트',
   'usage.firstEventHelp':
-    '성공한 요청이 서비스에 도착한 뒤 업스트림의 첫 의미 있는 이벤트를 받을 때까지 걸린 시간',
+    '업스트림이 응답한 성공한 요청이 서비스에 도착한 뒤 업스트림의 첫 의미 있는 이벤트를 받을 때까지 걸린 시간 (응답 캐시 적중 제외)',
   'usage.average': '평균',
   'usage.queue': '대기',
   'usage.queueHelp':
@@ -2178,6 +2189,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.state.blocked': '업스트림에서 중단',
   'usage.state.failed': '실패',
   'usage.state.cancelled': '취소됨',
+  'usage.state.cached': '응답 캐시 적중',
   'usage.detailTitle': '요청 세부정보',
   'usage.detailSummary': '요약',
   'usage.detailError': '오류',

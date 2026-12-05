@@ -379,6 +379,13 @@ func (p *AccountPool) InteractionAgentModel(modelID string) bool {
 	return p.modelCapabilityLocked(modelID, "interaction_task")
 }
 
+// ImageModel 判断模型是否为图像生成模型
+func (p *AccountPool) ImageModel(modelID string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.modelCapabilityLocked(modelID, "image_route")
+}
+
 // modelCapabilityLocked 返回目录中首个同 ID 模型的能力标记
 func (p *AccountPool) modelCapabilityLocked(modelID string, capability string) bool {
 	modelID = strings.TrimPrefix(strings.TrimSpace(modelID), "models/")

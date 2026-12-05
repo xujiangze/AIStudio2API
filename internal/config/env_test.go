@@ -127,6 +127,38 @@ func TestFirstEventEnvironmentLocks(t *testing.T) {
 	}
 }
 
+// TestResponseCacheEnvironmentLocks 验证响应缓存各环境变量覆盖文件，保存保留文件中的旧值。
+func TestResponseCacheEnvironmentLocks(t *testing.T) {
+	values := map[string]string{
+		"RESPONSE_CACHE":                  "false",
+		"RESPONSE_CACHE_TTL_SECONDS":      "90",
+		"RESPONSE_CACHE_MAX_INPUT_TOKENS": "200",
+	}
+	file := "RESPONSE_CACHE=true\nRESPONSE_CACHE_TTL_SECONDS=180\nRESPONSE_CACHE_MAX_INPUT_TOKENS=800\nWAA_BACKEND=spidermonkey\n"
+	for key, value := range values {
+		t.Setenv(key, value)
+	}
+	path := writeTestEnv(t, file)
+	saved, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := Default().KeepEnvironment(saved)
+	for key, want := range values {
+		if !slices.Contains(kept.Environment, key) || kept.envValues()[key] != want {
+			t.Fatalf("环境变量 %s 未保留: %+v", key, kept)
+		}
+	}
+	if err := kept.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{"RESPONSE_CACHE_TTL_SECONDS=180\n", "RESPONSE_CACHE_MAX_INPUT_TOKENS=800\n"} {
+		if !strings.Contains(readTestEnv(t, path), line) {
+			t.Fatalf("保存丢失文件取值 %q", line)
+		}
+	}
+}
+
 // TestFirstEventLegacyMigration 验证旧的无注释全量配置升级保留显式 off 与空模型列表。
 func TestFirstEventLegacyMigration(t *testing.T) {
 	for _, models := range []string{"", "gemini-4-argon"} {

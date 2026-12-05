@@ -337,6 +337,8 @@ func (s *server) compactAnthropic(ctx context.Context, request anthropicRequest,
 	summarize.Contents = append(slices.Clone(generate.Contents), aistudio.Content{Role: aistudio.RoleUser, Parts: []aistudio.Part{{Text: instructions}}})
 	summarize.Tools.ToolConfig.Mode = "none"
 	summarize.Unary = true
+	// 摘要是服务内部的生成调用，命中响应缓存会把外层请求记为命中
+	summarize.SkipResponseCache = true
 	events, err := s.service.Generate(ctx, summarize)
 	if err != nil {
 		return nil, err

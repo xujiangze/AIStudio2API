@@ -127,6 +127,7 @@ const requestStateKeys: Record<RequestState, TranslationKey> = {
   completed: 'state.completed',
   cancelled: 'state.cancelled',
   failed: 'state.failed',
+  cached: 'state.cached',
 }
 
 // active 判断请求是否仍在排队或运行

@@ -26,6 +26,16 @@ export const messages: Record<TranslationKey, string> = {
   'settings.googleSearch': 'Recherche Google pour tous les modèles',
   'settings.googleSearchHelp':
     'Active la recherche Google pour les requêtes de génération, y compris les modèles ordinaires et les outils de fonction.',
+  'settings.responseCache': 'Cache des réponses',
+  'settings.responseCacheHelp':
+    'Répond aux petites requêtes texte identiques (même modèle et même contenu) dans la fenêtre en rejouant la réponse précédente, sans appeler le service amont ; les requêtes avec pièces jointes, références de fichiers, outils en temps réel comme la recherche ou tâches en arrière-plan, et les requêtes à plusieurs choix, ne sont pas mises en cache. Les requêtes sans restriction de compte partagent le cache ; une requête qui désigne un compte, ou dont la clé ou le modèle est lié à des comptes précis, ne rejoue que les réponses produites dans la même portée de comptes.',
+  'settings.responseCacheTTL': 'Fenêtre du cache',
+  'settings.responseCacheTTLHelp':
+    'Les requêtes identiques sont servies par le cache pendant cette durée après la génération de la réponse.',
+  'settings.responseCacheMaxInputTokens': "Limite de tokens d'entrée",
+  'settings.responseCacheMaxInputTokensHelp':
+    "Seules les requêtes dont le nombre de tokens d'entrée estimé localement (instructions système et déclarations d'outils inclus) ne dépasse pas cette valeur sont mises en cache.",
+  'settings.unitTokens': 'Jetons',
   'settings.continuationRewrite': 'Réécrire les demandes de continuation',
   'settings.continuationRewriteHelp':
     'Les requêtes qui se terminent par un message assistant sont réécrites en demandes de continuation sur les modèles sans continuation native ; désactivé, elles sont envoyées telles quelles et un refus de l’amont est renvoyé',
@@ -1987,6 +1997,7 @@ export const messages: Record<TranslationKey, string> = {
   'state.completed': 'Terminé',
   'state.cancelled': 'Annulé',
   'state.failed': 'Échec',
+  'state.cached': 'Servie par le cache de réponses',
   'nav.usage': 'Utilisation',
   'common.undo': 'Annuler',
   'accounts.deletedNamed': 'Compte {name} supprimé',
@@ -2185,7 +2196,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.otherErrors': 'Autres erreurs',
   'usage.successRate': 'Taux de réussite',
   'usage.successRateHelp':
-    'Réussies ÷ (requêtes − annulations client). Les appels d’outils, les limites de sortie atteintes et les arrêts en amont comptent comme des réussites',
+    'Réussies ÷ (requêtes − annulations client). Les appels d’outils, les limites de sortie atteintes, les arrêts en amont et les réponses servies par le cache de réponses comptent comme des réussites',
   'usage.tokens': 'Jetons',
   'usage.throughput': 'Débit actuel',
   'usage.throughputHelp':
@@ -2202,10 +2213,11 @@ export const messages: Record<TranslationKey, string> = {
   'usage.reply': 'Réponse',
   'usage.output': 'Sortie',
   'usage.duration': 'Latence',
-  'usage.durationHelp': 'Temps entre l’arrivée d’une requête réussie et la fin de sa réponse',
+  'usage.durationHelp':
+    'Temps entre l’arrivée d’une requête réussie servie en amont et la fin de sa réponse, hors réponses servies par le cache de réponses',
   'usage.firstEvent': 'Premier événement',
   'usage.firstEventHelp':
-    'Temps entre l’arrivée d’une requête réussie et le premier événement sémantique en amont',
+    'Temps entre l’arrivée d’une requête réussie servie en amont et le premier événement sémantique en amont, hors réponses servies par le cache de réponses',
   'usage.average': 'Moy.',
   'usage.queue': 'File d’attente',
   'usage.queueHelp':
@@ -2251,6 +2263,7 @@ export const messages: Record<TranslationKey, string> = {
   'usage.state.blocked': 'Arrêtée en amont',
   'usage.state.failed': 'Échec',
   'usage.state.cancelled': 'Annulée',
+  'usage.state.cached': 'Servie par le cache de réponses',
   'usage.detailTitle': 'Détail de la requête',
   'usage.detailSummary': 'Résumé',
   'usage.detailError': 'Erreur',

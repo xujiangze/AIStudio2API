@@ -10,6 +10,7 @@ const stateKeys: Record<string, TranslationKey> = {
   blocked: 'usage.state.blocked',
   failed: 'usage.state.failed',
   cancelled: 'usage.state.cancelled',
+  cached: 'usage.state.cached',
 }
 
 // Formats 是一种界面语言下用量页的全部数字与时间格式器

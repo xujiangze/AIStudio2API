@@ -20,6 +20,15 @@ export const messages = {
     '同步账户模型目录时，从 AI Studio 官网前端找出账户模型列表尚未列出的模型，经上游确认可用后加入目录，可直接用于请求；模型被正式列出后使用官方条目',
   'settings.googleSearch': '全部模型启用搜索',
   'settings.googleSearchHelp': '为生成请求启用 Google 搜索，包括普通型号与携带函数工具的请求。',
+  'settings.responseCache': '响应缓存',
+  'settings.responseCacheHelp':
+    '时间窗内模型与请求内容都相同的纯文本小请求直接回放之前的响应，不访问上游；带附件、文件引用、搜索等实时工具或后台任务的请求、多选项请求不缓存。没有限定账户的请求共用缓存，指定了账户或所用 API key、模型限定了账户的请求只命中同一账户范围内的响应。',
+  'settings.responseCacheTTL': '缓存时间窗',
+  'settings.responseCacheTTLHelp': '响应自生成起在该时间内的相同请求直接回放。',
+  'settings.responseCacheMaxInputTokens': '缓存输入 Token 上限',
+  'settings.responseCacheMaxInputTokensHelp':
+    '本地估算的输入 Token 数（含系统指令与工具声明）不超过该值的请求才缓存。',
+  'settings.unitTokens': 'Token',
   'settings.continuationRewrite': '改写续写请求',
   'settings.continuationRewriteHelp':
     '以 assistant 消息结尾的请求，在不支持原生续写的模型上改为续写请求；关闭时原样发送，上游拒绝时返回其错误',
@@ -1843,6 +1852,7 @@ export const messages = {
   'state.completed': '已完成',
   'state.cancelled': '已取消',
   'state.failed': '失败',
+  'state.cached': '命中响应缓存',
   'nav.usage': '用量',
   'common.undo': '撤销',
   'accounts.deletedNamed': '已删除账户 {name}',
@@ -2026,7 +2036,7 @@ export const messages = {
   'usage.otherErrors': '其他错误',
   'usage.successRate': '成功率',
   'usage.successRateHelp':
-    '成功 ÷（请求 − 客户端取消）。工具调用、达到输出上限与上游终止都计为成功',
+    '成功 ÷（请求 − 客户端取消）。工具调用、达到输出上限、上游终止与命中响应缓存都计为成功',
   'usage.tokens': 'Token',
   'usage.throughput': '当前吞吐',
   'usage.throughputHelp': '最近 {minutes} 分钟内平均每分钟完成的请求数与 token 数',
@@ -2041,9 +2051,10 @@ export const messages = {
   'usage.reply': '回复',
   'usage.output': '输出',
   'usage.duration': '耗时',
-  'usage.durationHelp': '成功请求从进入服务到响应结束的耗时',
+  'usage.durationHelp': '访问上游的成功请求从进入服务到响应结束的耗时，不含命中响应缓存的请求',
   'usage.firstEvent': '首个事件',
-  'usage.firstEventHelp': '成功请求从进入服务到收到首个上游语义事件的耗时',
+  'usage.firstEventHelp':
+    '访问上游的成功请求从进入服务到收到首个上游语义事件的耗时，不含命中响应缓存的请求',
   'usage.average': '平均',
   'usage.queue': '排队',
   'usage.queueHelp': '请求进入服务到取得执行账户的时间，包含失败与取消的请求',
@@ -2087,6 +2098,7 @@ export const messages = {
   'usage.state.blocked': '上游终止',
   'usage.state.failed': '失败',
   'usage.state.cancelled': '已取消',
+  'usage.state.cached': '命中响应缓存',
   'usage.detailTitle': '请求详情',
   'usage.detailSummary': '概要',
   'usage.detailError': '错误',

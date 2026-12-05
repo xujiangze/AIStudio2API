@@ -74,6 +74,9 @@ var configKeys = [...]string{
 	"FIRST_EVENT_TIMEOUT_SECONDS",
 	"FIRST_EVENT_RACE_COOLDOWN_SECONDS",
 	"MODEL_BUSY_COOLDOWN_SECONDS",
+	"RESPONSE_CACHE",
+	"RESPONSE_CACHE_TTL_SECONDS",
+	"RESPONSE_CACHE_MAX_INPUT_TOKENS",
 	"CONTINUATION_REWRITE",
 	"CONTINUATION_PROMPT",
 }
@@ -104,6 +107,12 @@ const DefaultMaxAccountSwitches = 3
 
 // DefaultRoutingRecencyWindowSeconds 是 ROUTING_RECENCY_WINDOW_SECONDS 的默认值（5 分钟）
 const DefaultRoutingRecencyWindowSeconds = 300
+
+// DefaultResponseCacheTTLSeconds 是 RESPONSE_CACHE_TTL_SECONDS 的默认值（10 分钟）
+const DefaultResponseCacheTTLSeconds = 600
+
+// DefaultResponseCacheMaxInputTokens 是 RESPONSE_CACHE_MAX_INPUT_TOKENS 的默认值
+const DefaultResponseCacheMaxInputTokens = 500
 
 // DefaultFirstEventHedge 是 FIRST_EVENT_HEDGE 的默认等待秒数
 const DefaultFirstEventHedge = "20"
@@ -148,31 +157,35 @@ type Config struct {
 	FirstEventTimeoutSeconds      int
 	FirstEventRaceCooldownSeconds int
 	ModelBusyCooldownSeconds      int
-	ContinuationRewrite           bool
-	ContinuationPrompt            string
-	AuthStates                    string
-	ListenAddr                    string
-	PreviewListenAddr             string
-	ProxyAPIKey                   string
-	APIKeyAccounts                string
-	Proxy                         string
-	InitTimeout                   time.Duration
-	RequestTimeout                time.Duration
-	WarmWorkerLimit               int
-	MaxActiveWorkers              int
-	WarmStartupConcurrency        int
-	PerAccountConcurrency         int
-	RoutingStrategy               string
-	RoutingRecencyWindowSeconds   int
-	AccountOrder                  string
-	MaxAccountSwitches            int
-	UpstreamChannels              []string
-	ModelMapping                  string
-	ModelChannels                 string
-	ModelAccounts                 string
-	WAABackend                    string
-	MediaOutput                   string
-	MediaBaseURL                  string
+	// ResponseCache 开启响应缓存：时间窗内模型与请求内容都相同的小文本请求直接回放之前的响应
+	ResponseCache               bool
+	ResponseCacheTTLSeconds     int
+	ResponseCacheMaxInputTokens int
+	ContinuationRewrite         bool
+	ContinuationPrompt          string
+	AuthStates                  string
+	ListenAddr                  string
+	PreviewListenAddr           string
+	ProxyAPIKey                 string
+	APIKeyAccounts              string
+	Proxy                       string
+	InitTimeout                 time.Duration
+	RequestTimeout              time.Duration
+	WarmWorkerLimit             int
+	MaxActiveWorkers            int
+	WarmStartupConcurrency      int
+	PerAccountConcurrency       int
+	RoutingStrategy             string
+	RoutingRecencyWindowSeconds int
+	AccountOrder                string
+	MaxAccountSwitches          int
+	UpstreamChannels            []string
+	ModelMapping                string
+	ModelChannels               string
+	ModelAccounts               string
+	WAABackend                  string
+	MediaOutput                 string
+	MediaBaseURL                string
 	// Invalid 是加载时取值无效、改用默认值的配置项
 	Invalid []InvalidValue
 	// Environment 是取自进程环境变量、覆盖 .env 的配置键
@@ -207,6 +220,9 @@ func Default() Config {
 		FirstEventTimeoutSeconds:      60,
 		FirstEventRaceCooldownSeconds: 30,
 		ModelBusyCooldownSeconds:      10,
+		ResponseCache:                 true,
+		ResponseCacheTTLSeconds:       DefaultResponseCacheTTLSeconds,
+		ResponseCacheMaxInputTokens:   DefaultResponseCacheMaxInputTokens,
 		ContinuationRewrite:           true,
 		ContinuationPrompt:            DefaultContinuationPrompt,
 		AuthStates:                    defaultAuthStates,
@@ -279,6 +295,9 @@ var configSetters = map[string]func(*Config, string) error{
 	"FIRST_EVENT_TIMEOUT_SECONDS":       nonnegativeIntSetter("FIRST_EVENT_TIMEOUT_SECONDS", func(c *Config) *int { return &c.FirstEventTimeoutSeconds }),
 	"FIRST_EVENT_RACE_COOLDOWN_SECONDS": nonnegativeIntSetter("FIRST_EVENT_RACE_COOLDOWN_SECONDS", func(c *Config) *int { return &c.FirstEventRaceCooldownSeconds }),
 	"MODEL_BUSY_COOLDOWN_SECONDS":       nonnegativeIntSetter("MODEL_BUSY_COOLDOWN_SECONDS", func(c *Config) *int { return &c.ModelBusyCooldownSeconds }),
+	"RESPONSE_CACHE":                    boolSetter("RESPONSE_CACHE", func(c *Config) *bool { return &c.ResponseCache }),
+	"RESPONSE_CACHE_TTL_SECONDS":        intSetter("RESPONSE_CACHE_TTL_SECONDS", func(c *Config) *int { return &c.ResponseCacheTTLSeconds }),
+	"RESPONSE_CACHE_MAX_INPUT_TOKENS":   intSetter("RESPONSE_CACHE_MAX_INPUT_TOKENS", func(c *Config) *int { return &c.ResponseCacheMaxInputTokens }),
 	"CONTINUATION_PROMPT":               textSetter(func(c *Config) *string { return &c.ContinuationPrompt }, strings.TrimSpace),
 	"AISTUDIO_AUTH_STATES":              textSetter(func(c *Config) *string { return &c.AuthStates }, strings.TrimSpace),
 	"LISTEN_ADDR":                       textSetter(func(c *Config) *string { return &c.ListenAddr }, strings.TrimSpace),
@@ -510,6 +529,18 @@ var configChecks = []configCheck{
 		}
 		return nil
 	}},
+	{[]string{"RESPONSE_CACHE_TTL_SECONDS"}, func(c Config) error {
+		if c.ResponseCacheTTLSeconds <= 0 {
+			return fmt.Errorf("RESPONSE_CACHE_TTL_SECONDS 必须是正整数")
+		}
+		return nil
+	}},
+	{[]string{"RESPONSE_CACHE_MAX_INPUT_TOKENS"}, func(c Config) error {
+		if c.ResponseCacheMaxInputTokens <= 0 {
+			return fmt.Errorf("RESPONSE_CACHE_MAX_INPUT_TOKENS 必须是正整数")
+		}
+		return nil
+	}},
 	{[]string{"MEDIA_OUTPUT"}, func(c Config) error {
 		if c.MediaOutput != MediaOutputInline && c.MediaOutput != MediaOutputURL {
 			return fmt.Errorf("MEDIA_OUTPUT 必须是 inline 或 url")
@@ -712,6 +743,9 @@ func (c Config) envValues() map[string]string {
 		"MODEL_CHANNELS":                    c.ModelChannels,
 		"MODEL_ACCOUNTS":                    c.ModelAccounts,
 		"API_KEY_ACCOUNTS":                  c.APIKeyAccounts,
+		"RESPONSE_CACHE":                    strconv.FormatBool(c.ResponseCache),
+		"RESPONSE_CACHE_TTL_SECONDS":        strconv.Itoa(c.ResponseCacheTTLSeconds),
+		"RESPONSE_CACHE_MAX_INPUT_TOKENS":   strconv.Itoa(c.ResponseCacheMaxInputTokens),
 		"WAA_BACKEND":                       c.WAABackend,
 		"MEDIA_OUTPUT":                      c.MediaOutput,
 		"MEDIA_BASE_URL":                    c.MediaBaseURL,

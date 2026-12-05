@@ -235,7 +235,7 @@ ERROR  account@example.com  [WAA Worker 停止 failed] WAA Worker 停止失败 p
 
 用量在生成服务返回 usage 后展示；用量未知时省略 `request.usage`。平均速度衡量端到端吞吐，网络缓冲或集中到达的响应也使用同一计算区间。
 
-`request.state` 区分 `running`、`completed`、`tool_calls`、`limited`、`blocked`、`failed` 和 `cancelled`。策略终止保留 HTTP `200` 并显示原始 `finish_reason`；达到输出上限时显示 `max_tokens`。未知终止原因保留为 `provider_<code>`。
+`request.state` 区分 `running`、`completed`、`cached`、`tool_calls`、`limited`、`blocked`、`failed` 和 `cancelled`。`cached` 表示响应来自响应缓存，没有访问上游，不记用量。策略终止保留 HTTP `200` 并显示原始 `finish_reason`；达到输出上限时显示 `max_tokens`。未知终止原因保留为 `provider_<code>`。
 
 控制台每行是一条独立 JSON 事件，请求数据与摘要分离；控制台中的摘要与错误按操作系统语言输出，日志文件中为简体中文：
 

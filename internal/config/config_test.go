@@ -147,6 +147,53 @@ func TestRoutingRecencyConfig(t *testing.T) {
 	}
 }
 
+// TestResponseCacheConfig 验证 RESPONSE_CACHE 三项设置的默认值、保存与校验。
+func TestResponseCacheConfig(t *testing.T) {
+	path := writeTestEnv(t, "")
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.ResponseCache || cfg.ResponseCacheTTLSeconds != DefaultResponseCacheTTLSeconds || cfg.ResponseCacheMaxInputTokens != DefaultResponseCacheMaxInputTokens {
+		t.Fatalf("默认响应缓存: enabled=%v ttl=%d tokens=%d", cfg.ResponseCache, cfg.ResponseCacheTTLSeconds, cfg.ResponseCacheMaxInputTokens)
+	}
+
+	cfg.ResponseCache, cfg.ResponseCacheTTLSeconds, cfg.ResponseCacheMaxInputTokens = false, 120, 300
+	if err := cfg.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := Load(path)
+	if err != nil || reloaded.ResponseCache || reloaded.ResponseCacheTTLSeconds != 120 || reloaded.ResponseCacheMaxInputTokens != 300 {
+		t.Fatalf("保存重载失败: err=%v enabled=%v ttl=%d tokens=%d", err, reloaded.ResponseCache, reloaded.ResponseCacheTTLSeconds, reloaded.ResponseCacheMaxInputTokens)
+	}
+
+	// 非法取值应回退默认并记入 Invalid，且 Save 拒绝保存
+	for _, invalid := range []struct {
+		env string
+		key string
+	}{
+		{"RESPONSE_CACHE=maybe\n", "RESPONSE_CACHE"},
+		{"RESPONSE_CACHE_TTL_SECONDS=0\n", "RESPONSE_CACHE_TTL_SECONDS"},
+		{"RESPONSE_CACHE_TTL_SECONDS=-1\n", "RESPONSE_CACHE_TTL_SECONDS"},
+		{"RESPONSE_CACHE_MAX_INPUT_TOKENS=abc\n", "RESPONSE_CACHE_MAX_INPUT_TOKENS"},
+	} {
+		loaded, err := Load(writeTestEnv(t, invalid.env))
+		if err != nil || len(loaded.Invalid) != 1 || loaded.Invalid[0].Key != invalid.key {
+			t.Fatalf("非法配置 %q 未按预期回退: %+v, err=%v", invalid.env, loaded.Invalid, err)
+		}
+	}
+	bad := Default()
+	bad.ResponseCacheTTLSeconds = 0
+	if err := bad.Save(path); err == nil {
+		t.Fatal("Save 接受了 0 秒的 RESPONSE_CACHE_TTL_SECONDS")
+	}
+	bad = Default()
+	bad.ResponseCacheMaxInputTokens = -5
+	if err := bad.Save(path); err == nil {
+		t.Fatal("Save 接受了负数 RESPONSE_CACHE_MAX_INPUT_TOKENS")
+	}
+}
+
 // TestValidateProxyCredentials 验证代理 URL 接受账号密码并拒绝空用户名
 func TestValidateProxyCredentials(t *testing.T) {
 	for _, value := range []string{"http://user:secret@127.0.0.1:8080", "socks5://user:secret@127.0.0.1:1080"} {

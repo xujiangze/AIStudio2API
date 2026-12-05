@@ -787,6 +787,10 @@ onUnmounted(() => {
   color: var(--color-green-400);
   background: color-mix(in oklab, var(--color-green-400) 8%, transparent);
 }
+.log-state-cached {
+  color: var(--color-blue-400);
+  background: color-mix(in oklab, var(--color-blue-400) 8%, transparent);
+}
 .log-state-limited,
 .log-state-blocked,
 .log-state-cancelled {

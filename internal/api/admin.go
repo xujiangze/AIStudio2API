@@ -175,6 +175,8 @@ type AccessLog struct {
 	Generation      bool
 	Attempts        []RequestAttempt
 	Authorized      bool
+	// Cached 表示响应来自响应缓存，没有访问上游
+	Cached bool
 }
 
 // AdminAccountCounts 表示账户状态计数
@@ -330,6 +332,9 @@ type RuntimeConfig struct {
 	FirstEventTimeoutSeconds      int                  `json:"first_event_timeout_seconds"`
 	FirstEventRaceCooldownSeconds int                  `json:"first_event_race_cooldown_seconds"`
 	ModelBusyCooldownSeconds      int                  `json:"model_busy_cooldown_seconds"`
+	ResponseCache                 bool                 `json:"response_cache"`
+	ResponseCacheTTLSeconds       int                  `json:"response_cache_ttl_seconds"`
+	ResponseCacheMaxInputTokens   int                  `json:"response_cache_max_input_tokens"`
 	ContinuationRewrite           bool                 `json:"continuation_rewrite"`
 	ContinuationPrompt            string               `json:"continuation_prompt"`
 	LogFile                       bool                 `json:"log_file"`

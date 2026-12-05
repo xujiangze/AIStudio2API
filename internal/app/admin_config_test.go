@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,10 +20,11 @@ import (
 	"github.com/Mag1cFall/AIStudio2API/internal/config"
 )
 
-// firstEventPolicyRecorder 记录管理保存传给生成服务的首字策略，其他即时更新操作为空实现。
+// firstEventPolicyRecorder 记录管理保存传给生成服务的首字策略与响应缓存设置，其他即时更新操作为空实现。
 type firstEventPolicyRecorder struct {
 	managedService
-	policies []config.Config
+	policies      []config.Config
+	cachePolicies []config.Config
 }
 
 func (*firstEventPolicyRecorder) SetAPIKeyAccounts(map[string][]string)     {}
@@ -30,6 +32,9 @@ func (*firstEventPolicyRecorder) ApplyCapacity(int, int, int, int)          {}
 func (*firstEventPolicyRecorder) SetRequestPolicy([]config.ModelAlias, int) {}
 func (service *firstEventPolicyRecorder) SetFirstEventPolicy(cfg config.Config) {
 	service.policies = append(service.policies, cfg)
+}
+func (service *firstEventPolicyRecorder) SetResponseCachePolicy(cfg config.Config) {
+	service.cachePolicies = append(service.cachePolicies, cfg)
 }
 
 // newFirstEventConfigHandler 在临时配置上装配真实的管理读取、保存与即时更新接口。
@@ -159,6 +164,95 @@ func TestFirstEventAdminRejectsInvalidConfig(t *testing.T) {
 			after, err := os.ReadFile(path)
 			if err != nil || string(after) != string(before) || len(service.policies) != 0 {
 				t.Fatalf("无效保存产生副作用: policies=%d err=%v", len(service.policies), err)
+			}
+		})
+	}
+}
+
+// TestResponseCacheAdminConfig 验证管理 API 完整暴露并保存响应缓存设置，保存后立即作用于后续请求且不要求重启。
+func TestResponseCacheAdminConfig(t *testing.T) {
+	handler, service, path := newFirstEventConfigHandler(t)
+	response := firstEventConfigExchange(handler, http.MethodGet, "")
+	var value api.RuntimeConfig
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &value) != nil {
+		t.Fatalf("读取配置=%d %s", response.Code, response.Body)
+	}
+	if !value.ResponseCache || value.ResponseCacheTTLSeconds != config.DefaultResponseCacheTTLSeconds || value.ResponseCacheMaxInputTokens != config.DefaultResponseCacheMaxInputTokens {
+		t.Fatalf("默认响应缓存设置=%s", response.Body)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(response.Body.Bytes(), &fields); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"response_cache":                  "true",
+		"response_cache_ttl_seconds":      strconv.Itoa(config.DefaultResponseCacheTTLSeconds),
+		"response_cache_max_input_tokens": strconv.Itoa(config.DefaultResponseCacheMaxInputTokens),
+	} {
+		if got := string(fields[key]); got != want {
+			t.Fatalf("JSON %s=%s，期望 %s", key, got, want)
+		}
+	}
+	value.ResponseCache, value.ResponseCacheTTLSeconds, value.ResponseCacheMaxInputTokens = false, 120, 300
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response = firstEventConfigExchange(handler, http.MethodPut, string(raw))
+	if response.Code != http.StatusOK {
+		t.Fatalf("保存配置=%d %s", response.Code, response.Body)
+	}
+	var updated api.RuntimeConfig
+	if err := json.Unmarshal(response.Body.Bytes(), &updated); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(updated, value) || updated.ServiceRestartRequired || updated.ManagementRestartRequired {
+		t.Fatalf("保存返回值改变或要求重启: %+v", updated)
+	}
+	saved, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(service.cachePolicies) != 1 {
+		t.Fatalf("即时缓存设置应用次数=%d", len(service.cachePolicies))
+	}
+	applied := service.cachePolicies[0]
+	if applied.ResponseCache || applied.ResponseCacheTTLSeconds != 120 || applied.ResponseCacheMaxInputTokens != 300 ||
+		saved.ResponseCache || saved.ResponseCacheTTLSeconds != 120 || saved.ResponseCacheMaxInputTokens != 300 {
+		t.Fatalf("缓存设置未保存或未即时应用: applied=%+v saved=%+v", applied, saved)
+	}
+}
+
+// TestResponseCacheAdminRejectsInvalidConfig 验证 API 拒绝非正数的时间窗与 Token 上限，不改文件、不应用设置。
+func TestResponseCacheAdminRejectsInvalidConfig(t *testing.T) {
+	for _, field := range []struct {
+		name string
+		set  func(*api.RuntimeConfig)
+	}{
+		{"zero ttl", func(c *api.RuntimeConfig) { c.ResponseCacheTTLSeconds = 0 }},
+		{"negative ttl", func(c *api.RuntimeConfig) { c.ResponseCacheTTLSeconds = -1 }},
+		{"zero tokens", func(c *api.RuntimeConfig) { c.ResponseCacheMaxInputTokens = 0 }},
+		{"negative tokens", func(c *api.RuntimeConfig) { c.ResponseCacheMaxInputTokens = -5 }},
+	} {
+		t.Run(field.name, func(t *testing.T) {
+			handler, service, path := newFirstEventConfigHandler(t)
+			before, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			value := runtimeConfigDTO(config.Default())
+			field.set(&value)
+			raw, err := json.Marshal(value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			response := firstEventConfigExchange(handler, http.MethodPut, string(raw))
+			if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"code":"invalid_config"`) {
+				t.Fatalf("无效配置=%d %s", response.Code, response.Body)
+			}
+			after, err := os.ReadFile(path)
+			if err != nil || string(after) != string(before) || len(service.cachePolicies) != 0 {
+				t.Fatalf("无效保存产生副作用: policies=%d err=%v", len(service.cachePolicies), err)
 			}
 		})
 	}

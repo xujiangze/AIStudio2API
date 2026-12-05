@@ -65,6 +65,8 @@ func requestOutcome(entry api.AccessLog) (string, string, string) {
 		return "cancelled", "WARN", "请求已取消"
 	case entry.Status >= http.StatusBadRequest || entry.Error != "":
 		return "failed", "ERROR", "请求失败"
+	case entry.Cached:
+		return "cached", "INFO", "命中响应缓存"
 	case entry.FinishReason == "max_tokens":
 		return "limited", "WARN", "达到输出上限"
 	case entry.FinishReason != "" && entry.FinishReason != "stop" && entry.FinishReason != "stop_sequence":
